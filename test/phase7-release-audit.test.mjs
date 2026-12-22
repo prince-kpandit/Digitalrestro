@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, access } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -13,7 +13,7 @@ test('lint script is wired to the checked-in Next.js ESLint configuration', asyn
 });
 
 test('CI runs lint, tests, typecheck and production build', async () => {
-  const workflow = await read('.github/workflows/phase51-validation.yml');
+  const workflow = await read('.github/workflows/quality-gate.yml');
   for (const command of ['npm run lint', 'npm test', 'npm run typecheck', 'npm run build']) {
     assert.ok(workflow.includes(command), `CI missing ${command}`);
   }
