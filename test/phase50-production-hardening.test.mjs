@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 const nextConfig = readFileSync('next.config.ts', 'utf8');
 const middleware = readFileSync('middleware.ts', 'utf8');
 const checklist = readFileSync('docs/PHASE_50_PRODUCTION_HARDENING.md', 'utf8');
-const workflow = readFileSync('.github/workflows/quality-gate.yml', 'utf8');
+const workflow = readFileSync('.github/workflows/phase51-validation.yml', 'utf8');
 
 test('security headers have one canonical HSTS policy and no preload/subdomain assumption', () => {
   assert.match(nextConfig, /X-Permitted-Cross-Domain-Policies/);
