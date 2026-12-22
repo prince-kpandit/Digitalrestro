@@ -33,11 +33,18 @@ This runbook describes controls that must be configured in the hosting, Supabase
 4. Deploy gradually if the host supports canary/rolling release. Watch error rate, latency, database connections, and payment reconciliation.
 5. Keep the previous application artifact and documented database rollback/forward-fix plan. Database migrations may be irreversible; restoring a backup is a separate controlled recovery operation, not an automatic application rollback.
 
+
+## Manually triggered staging checks
+
+- The **Staging database security audit** workflow is read-only. Configure repository secrets `SUPABASE_STAGING_DB_URL` and `SUPABASE_STAGING_DB_HOST` with an isolated staging database URL and its exact hostname, then run the workflow manually. It checks RLS, client write grants, restricted RPC grants, tenant-table RLS, and payment replay catalog invariants.
+- The **Staging HTTP smoke and health load probe** workflow requires repository variables `STAGING_BASE_URL` and `LOAD_TEST_ALLOWED_HOSTS`. Optionally configure `HEALTHCHECK_TOKEN` as a secret for dependency-health probes. The included k6 test is deliberately bounded to 10 virtual users and tests liveness (plus optional dependency reachability); it is not an application-capacity certification.
+- Do not put database URLs, passwords, or tokens in chat, source files, or public variables. Use GitHub repository secrets. Only point these workflows at an isolated staging project.
+
 ## Current limitations
 
 - No hosting provider, CDN/WAF, uptime monitor, alert destination, autoscaling policy, or Supabase PITR setting is configured by this repository.
 - The health endpoint is liveness-only; dependency health needs external monitoring.
-- The latest GitHub Actions run on `v1.0-validation-fix` passed dependency installation, 231 unit tests, TypeScript, ESLint, and the Next.js production build. A Node 22/npm 10 lockfile is now committed and CI has been switched to `npm ci`; the new clean-install run must pass before this is treated as verified.
+- The latest GitHub Actions run on `v1.0-validation-fix` passed `npm ci`, the full npm audit at high severity, operational shell/migration checks, 231 unit tests, TypeScript, ESLint, and the Next.js production build. The committed lockfile was generated on Node 22/npm 10.
 - Backup and restore scripts have not been run against a real Supabase database; no real database backup or isolated restore drill has been performed.
 - The database security and tenant-isolation SQL audits have not been run against staging. No authenticated two-tenant test, staging HTTP acceptance test, or authorized application load test has been completed.
 
