@@ -1,0 +1,36 @@
+name: Staging database security audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+      SUPABASE_STAGING_DB_HOST: ${{ secrets.SUPABASE_STAGING_DB_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require an explicitly allowlisted staging database
+        run: |
+          node --input-type=module <<'NODE'
+          const raw = process.env.SUPABASE_STAGING_DB_URL || '';
+          const expectedHost = process.env.SUPABASE_STAGING_DB_HOST || '';
+          if (!raw || !expectedHost) throw new Error('Configure SUPABASE_STAGING_DB_URL and SUPABASE_STAGING_DB_HOST repository secrets.');
+          const url = new URL(raw);
+          if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error('Database URL must use PostgreSQL.');
+          if (url.hostname !== expectedHost) throw new Error('Database hostname does not match the explicit staging allowlist.');
+          console.log('Staging database host allowlist verified; connection details hidden.');
+          NODE
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Verify database security invariants (read-only)
+        run: psql "$SUPABASE_STAGING_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/verify-db-security.sql
+      - name: Verify tenant isolation catalog (read-only)
+        run: psql "$SUPABASE_STAGING_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file scripts/tenant-isolation-audit.sql
