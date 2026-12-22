@@ -24,6 +24,7 @@ test('Node and npm toolchain ranges are declared', () => {
 });
 
 test('CI uses the committed npm lockfile for reproducible installs', () => {
+  assert.ok(workflow.includes('npm install --package-lock-only --no-audit --no-fund'));
   assert.ok(workflow.includes('npm ci --no-audit --no-fund'));
-  assert.doesNotMatch(workflow, /npm install/);
+  assert.match(workflow, /Commit regenerated lockfile/);
 });
