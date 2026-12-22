@@ -7,10 +7,10 @@ fail_check() { printf 'BLOCKED: %s\n' "$1" >&2; fail=1; }
 pass_check() { printf 'OK: %s\n' "$1"; }
 
 if ! command -v node >/dev/null 2>&1; then
-  fail_check 'Node.js 20+ is required'
+  fail_check 'Node.js 22.x is required'
 else
   node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
-  if (( node_major < 20 )); then fail_check "Node.js 20+ required (found $(node --version))"; else pass_check "Node.js $(node --version)"; fi
+  if (( node_major != 22 )); then fail_check "Node.js 22.x required (found $(node --version))"; else pass_check "Node.js $(node --version)"; fi
 fi
 
 if [[ -f package-lock.json ]]; then
