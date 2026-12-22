@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
-type ServiceRequest={id:string;status:string;request_type:string;note?:string|null;restaurant_tables?:{display_name?:string|null;table_code?:string|null}|null};
+type ServiceRequest={id:string;status:string;request_type:string;note?:string|null;restaurant_tables?:{display_name?:string|null;table_code?:string|null}|{display_name?:string|null;table_code?:string|null}[]|null};
 export default function StaffBoard({ initialRequests }: { initialRequests: ServiceRequest[] }) {
   const [requests, setRequests] = useState(initialRequests); const [busy, setBusy] = useState<string | null>(null);
   async function refresh() { const r = await fetch('/api/staff/requests', { cache: 'no-store' }); if (r.ok) { const d = await r.json(); setRequests(d.requests ?? []); } }
