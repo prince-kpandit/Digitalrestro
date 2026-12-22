@@ -11,7 +11,7 @@ export async function GET() {
 export async function POST(req:Request) {
  try { const {supabase,membership}=await requireMembership(); if(!['owner','manager'].includes(membership.role)) return NextResponse.json({error:'Forbidden'},{status:403});
   if(Number(req.headers.get('content-length')||0)>32768) return NextResponse.json({error:'Request too large'},{status:413}); const b=await req.json().catch(()=>null);
-  if(!b||typeof b.supplierId!=='string'||!Array.isArray(b.lines)||b.lines.length<1||b.lines.length>100||b.lines.some((l:any)=>!l||typeof l.itemId!=='string'||!Number.isFinite(l.quantity)||l.quantity<=0||l.quantity>100000000||!Number.isSafeInteger(l.unitCostPaisa)||l.unitCostPaisa<0)) return NextResponse.json({error:'Invalid purchase order'},{status:400});
+  if(!b||typeof b.supplierId!=='string'||!Array.isArray(b.lines)||b.lines.length<1||b.lines.length>100||b.lines.some((l: { itemId?: unknown; quantity?: unknown; unitCostPaisa?: unknown })=>!l||typeof l.itemId!=='string'||!Number.isFinite(l.quantity)||l.quantity<=0||l.quantity>100000000||!Number.isSafeInteger(l.unitCostPaisa)||l.unitCostPaisa<0)) return NextResponse.json({error:'Invalid purchase order'},{status:400});
   const {data,error}=await supabase.rpc('create_inventory_purchase_order',{p_restaurant_id:membership.restaurant_id,p_supplier_id:b.supplierId,p_lines:b.lines,p_notes:typeof b.notes==='string'?b.notes.slice(0,1000):null});
   if(error) return NextResponse.json({error:'Could not create purchase order'},{status:400}); return NextResponse.json({purchaseOrder:data},{status:201});
  } catch(e) { const m=e instanceof Error?e.message:'Request failed'; return NextResponse.json({error:m},{status:m==='UNAUTHENTICATED'?401:400}); }
