@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     const { supabase, user, membership } = await requireMembership();
     if (!['owner','manager'].includes(membership.role)) return Response.json({ error: 'Manager access required.' }, { status: 403, headers });
     const raw=await request.text(); if(Buffer.byteLength(raw,'utf8')>5000) return Response.json({error:'Request too large.'},{status:413,headers});
-    let b: any; try { b=JSON.parse(raw); } catch { return Response.json({error:'Invalid JSON.'},{status:400,headers}); }
+    let b: { action?: unknown; membershipId?: unknown; startsAt?: unknown; endsAt?: unknown; roleLabel?: unknown; notes?: unknown } | null; try { b=JSON.parse(raw) as typeof b; } catch { return Response.json({error:'Invalid JSON.'},{status:400,headers}); }
     if (!b || b.action!=='create_shift' || typeof b.membershipId!=='string' || typeof b.startsAt!=='string' || typeof b.endsAt!=='string') return Response.json({error:'Invalid shift details.'},{status:400,headers});
     const start=Date.parse(b.startsAt), end=Date.parse(b.endsAt); if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end-start>18*3600000||start<Date.now()-86400000) return Response.json({error:'Shift must be valid, future/current and no longer than 18 hours.'},{status:400,headers});
     const { data: target, error: targetError }=await supabase.from('restaurant_memberships').select('id').eq('id',b.membershipId).eq('restaurant_id',membership.restaurant_id).eq('is_active',true).in('role',['staff','kitchen','manager']).maybeSingle();
