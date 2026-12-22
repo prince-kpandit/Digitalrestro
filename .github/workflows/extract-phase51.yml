@@ -35,6 +35,9 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # GitHub App token has contents:write but not workflows:write.
+          # Keep workflow definitions in the archive; do not push them via this token.
+          rm -f .github/workflows/quality-gate.yml
           git add -A
           if git diff --cached --quiet; then
             echo "No source changes to commit."
