@@ -1,5 +1,5 @@
 -- Read-only tenant isolation and payment concurrency audit.
--- Run only after migrations 0001-0012 on an owned staging database.
+-- Run only after all active migrations (currently 0001-0041) on an owned staging database.
 -- This checks catalog state; it does not replace authenticated two-tenant tests.
 do $$
 declare
