@@ -1,5 +1,5 @@
 -- Smart Dine AI: read-only post-migration security verification.
--- Run against a staging Supabase database AFTER migrations 0001-0012.
+-- Run against a staging Supabase database AFTER all active migrations (currently 0001-0041).
 -- This script makes no data changes; it raises an exception on a failed invariant.
 
 do $$
