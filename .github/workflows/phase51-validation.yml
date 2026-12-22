@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - extract-phase51
+      - v1.0-validation-fix
 permissions:
   contents: read
 jobs:
