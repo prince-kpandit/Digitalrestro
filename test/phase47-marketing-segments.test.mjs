@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+const migration=readFileSync('supabase/migrations/0039_marketing_segments_campaign_drafts.sql','utf8');
+const route=readFileSync('src/app/api/owner/marketing/route.ts','utf8');
+const ui=readFileSync('src/app/owner/marketing/ui.tsx','utf8');
+test('campaign drafts are tenant scoped and manager-only under RLS',()=>{assert.match(migration,/enable row level security/i);assert.match(migration,/m\.restaurant_id=marketing_campaign_drafts\.restaurant_id/);assert.match(migration,/m\.role in \('owner','manager'\)/);});
+test('segment counts are aggregate-only and limited to restaurant customers who opted in',()=>{assert.match(migration,/marketing_opt_in/);assert.match(migration,/join customer_orders co on co\.customer_id=cp\.user_id/i);assert.match(migration,/returns table\(segment text, customer_count bigint\)/i);assert.match(migration,/revoke all on function public\.get_customer_segment_counts/);});
+test('owner campaign API validates input and never sends campaign messages',()=>{assert.match(route,/requireMembership/);assert.match(route,/membership\.restaurant_id/);assert.match(route,/emailSubject/);assert.match(route,/emailBody/);assert.doesNotMatch(route,/sendEmail|send_email|twilio|whatsapp|sms/i);assert.match(ui,/Draft only/);});
+test('migration sequence ends at 0041 without gaps',()=>{const files=readdirSync('supabase/migrations').filter(x=>/^\d{4}_.*\.sql$/.test(x)).sort();assert.equal(files.length,41);assert.deepEqual(files.map(f=>Number(f.slice(0,4))),Array.from({length:41},(_,i)=>i+1));});

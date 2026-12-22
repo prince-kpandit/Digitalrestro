@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+const migration=readFileSync('supabase/migrations/0019_menu_management.sql','utf8');
+const route=readFileSync('src/app/api/owner/menu/route.ts','utf8');
+const ui=readFileSync('src/app/owner/menu/ui.tsx','utf8');
+const owner=readFileSync('src/app/owner/ui.tsx','utf8');
+const publicMenu=readFileSync('supabase/migrations/0004_public_qr_ordering.sql','utf8');
+test('Phase 27 migration is the next contiguous migration',()=>{const files=readdirSync('supabase/migrations').filter(x=>/^\d{4}_.*\.sql$/.test(x)).sort();assert.ok(files.includes('0019_menu_management.sql'));assert.equal(files.length,41);});
+test('menu writes use owner/manager role checks and authenticated-only RPC grants',()=>{assert.match(migration,/m\.role in \('owner','manager'\)/g);assert.match(migration,/revoke all on function public\.save_menu_category[\s\S]*?from public,anon/);assert.match(migration,/grant execute on function public\.save_menu_item[\s\S]*?to authenticated/);});
+test('menu items validate category tenant, price, currency and HTTPS image URLs',()=>{assert.match(migration,/c\.id=p_category_id and c\.restaurant_id=p_restaurant_id/);assert.match(migration,/p_price_minor not between 0 and 10000000000/);assert.match(migration,/p_currency !~ '\^\[A-Z\]\{3\}\$'/);assert.match(migration,/p_image_url !~ '\^https:\/\/'/);});
+test('menu changes are audited and availability can be switched off',()=>{assert.match(migration,/menu\.category\.created/);assert.match(migration,/menu\.item\.created/);assert.match(migration,/menu\.item\.availability_changed/);assert.match(migration,/set_menu_item_availability/);});
+test('public QR menu includes only active categories and available items in sort order',()=>{assert.match(migration,/c\.is_active=true/);assert.match(migration,/i\.is_available=true/);assert.match(migration,/order by i\.sort_order,i\.name/);});
+test('API scopes every query and mutation to authenticated membership restaurant',()=>{assert.match(route,/membership\.restaurant_id/);assert.match(route,/save_menu_category/);assert.match(route,/save_menu_item/);assert.match(route,/set_menu_item_availability/);});
+test('owner dashboard links to menu management UI',()=>{assert.match(owner,/href="\/owner\/menu"/);assert.match(ui,/Mark out of stock/);assert.match(ui,/Image URL \(HTTPS\)/);});
+test('original QR menu contract remains in migration history',()=>{assert.match(publicMenu,/get_public_qr_menu/);});

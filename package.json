@@ -1,0 +1,48 @@
+{
+  "name": "smart-dine-ai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "ESLINT_USE_FLAT_CONFIG=false eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+    "staging:smoke": "bash scripts/staging-smoke.sh",
+    "db:security-audit": "bash scripts/verify-db-security.sh",
+    "backup:preflight": "bash scripts/backup-preflight.sh",
+    "backup:validate": "bash scripts/validate-backup.sh",
+    "loadtest": "bash scripts/load-test.sh",
+    "release:preflight": "bash scripts/release-preflight.sh",
+    "release:manifest": "bash scripts/release-manifest.sh",
+    "db:tenant-audit": "bash scripts/tenant-isolation-audit.sh",
+    "final:validate": "bash scripts/final-validation.sh"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.1",
+    "next": "^15.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "lucide-react": "^0.468.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "@types/qrcode": "^1.5.5",
+    "eslint": "^9.19.0",
+    "eslint-config-next": "^15.2.0"
+  },
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=22 <23",
+    "npm": ">=10 <11"
+  }
+}

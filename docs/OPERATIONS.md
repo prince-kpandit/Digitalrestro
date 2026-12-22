@@ -1,0 +1,45 @@
+# Production operations runbook
+
+This runbook describes controls that must be configured in the hosting, Supabase, Redis, and secrets-management accounts. Committing these instructions does not activate those services.
+
+## Health checks and monitoring
+
+- Configure the hosting platform's liveness/uptime probe to request `GET /api/health` over HTTPS. Expect HTTP 200 and `{ "status": "ok", "service": "smart-dine-ai" }`.
+- The endpoint is intentionally a process-level liveness check. It does not prove that Supabase, Redis, Khalti, eSewa, Resend, or Twilio are reachable.
+- Monitor application 5xx rate, p95/p99 latency, request volume, deployment restarts, database CPU/connections, slow queries, Redis errors, payment verification failures, and notification queue age.
+- Alert on sustained elevated 5xx/latency, database connection saturation, Redis rate-limit failures, payment reconciliation mismatches, and notification jobs older than the agreed service target.
+- Do not log authorization headers, cookies, payment secrets, full payment payloads, or customer personal data. Use correlation IDs and redacted provider references.
+
+## Traffic and scaling
+
+- Use the hosting platform's supported autoscaling and a managed CDN/WAF. Set explicit request body, execution duration, and concurrency limits at the edge/platform.
+- Use Supabase's supported connection pooling for serverless deployments; size pool limits against the database plan rather than scaling app instances without a connection budget.
+- Keep the Upstash Redis rate limiter configured in production. Public QR and payment initiation/callback endpoints use the shared Redis limiter and fail closed when Redis is unavailable or credentials are missing. Normal quota exhaustion returns 429; a limiter infrastructure/configuration failure returns 503. Monitor both responses and Redis availability. Configure `RATE_LIMIT_IP_HEADER` to a client-IP header that your trusted reverse proxy overwrites (default `x-real-ip`; Cloudflare deployments may use `cf-connecting-ip`). Never trust a client-supplied forwarding header when the application can be reached directly.
+- Load test realistic menu reads, order creation, status polling, payment callbacks, and manager dashboards in staging. Increase concurrency gradually and stop on database saturation or error-rate thresholds. Do not infer capacity from a successful build.
+
+## Backup and recovery
+
+- Follow `BACKUP_AND_RECOVERY.md`. Store database URLs and age private identities only in a secrets manager; never commit them or put them in `NEXT_PUBLIC_*` variables.
+- Schedule daily backups under a dedicated service account. Monitor both the scheduler exit status and the age of the newest verified off-site artifact.
+- Keep backup storage separate from the primary database account, with versioning, restricted access, encryption, and deletion protection where supported.
+- Restore only into a newly provisioned isolated staging database. Verify the checksum first; then run migrations/history checks, row-count comparisons, login, tenant isolation, QR order, payment ledger, inventory, and staff workflow smoke tests.
+- Record measured restore time and the point-in-time represented by the restored data. Do not publish RPO/RTO claims until repeated drills demonstrate them.
+
+## Deployment and rollback
+
+1. Run `npm ci`, `npm run typecheck`, `npm run lint`, and `npm run build` in CI using the committed lockfile and approved Node version.
+2. Apply reviewed SQL migrations to a disposable database, then staging. Never apply an unverified migration directly to production.
+3. Deploy to staging and verify login, tenant isolation, QR ordering, payment sandbox callbacks, kitchen/staff workflows, notification queue, and `/api/health`.
+4. Deploy gradually if the host supports canary/rolling release. Watch error rate, latency, database connections, and payment reconciliation.
+5. Keep the previous application artifact and documented database rollback/forward-fix plan. Database migrations may be irreversible; restoring a backup is a separate controlled recovery operation, not an automatic application rollback.
+
+## Current limitations
+
+- No hosting provider, CDN/WAF, uptime monitor, alert destination, autoscaling policy, or Supabase PITR setting is configured by this repository.
+- The health endpoint is liveness-only; dependency health needs external monitoring.
+- Backup and restore scripts have only been exercised with local command mocks in the development environment; no real database backup or restore drill has been performed.
+- Full dependency installation, lockfile generation, typecheck, lint, production build, live migration tests, and load tests remain outstanding until the release pipeline records successful results.
+
+## Authenticated dependency health (Phase 14)
+
+Use `/api/health` for public liveness and `/api/health/ready` for required-configuration presence. For Supabase PostgREST and Upstash Redis reachability, configure a server-only `HEALTHCHECK_TOKEN` (at least 32 random characters) and call `/api/health/dependencies` with `Authorization: Bearer <token>`. The endpoint has bounded network timeouts and reports component booleans only. It does not test payment providers, database write permissions, queue processing, or backup recoverability. See `PHASE_14_MONITORING_AND_RECOVERY.md`.

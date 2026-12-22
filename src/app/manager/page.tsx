@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import Workspace from '@/components/Workspace';
+export default function Manager(){return <><Workspace title="Manager dashboard" eyebrow="RESTAURANT CONTROL CENTER" items={['Orders and tables','Menu and availability','Staff and permission matrix','Sales and reports','Branding and restaurant settings','Backup and security status']} note="Manager-only actions require verified membership, role and permission checks on the server."/><div className="mx-auto -mt-5 max-w-6xl px-5 pb-10 md:px-10"><div className="flex flex-wrap gap-3"><Link href="/manager/analytics" className="btn">Business intelligence →</Link><Link href="/manager/offers" className="btn">Manage customer offers →</Link></div></div></>}
