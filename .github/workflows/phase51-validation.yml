@@ -20,7 +20,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Production dependency vulnerability audit
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=high
       - name: Operational script syntax and migration sequence
         run: |
           for file in scripts/*.sh; do bash -n "$file"; done
