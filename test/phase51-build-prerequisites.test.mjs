@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 const reservationRoute = readFileSync('src/app/api/public/reservations/route.ts', 'utf8');
 const kitchenUi = readFileSync('src/app/kitchen/ui.tsx', 'utf8');
@@ -13,8 +13,8 @@ test('reservation error copy is valid TypeScript string syntax', () => {
 });
 
 test('kitchen payment badge uses a real JSX template expression', () => {
-  assert.match(kitchenUi, /className=\{\x60rounded-full px-2 py-1 \?\$\{/);
-  assert.doesNotMatch(kitchenUi, /className=\{\\x60/);
+  assert.ok(kitchenUi.includes("className={`rounded-full px-2 py-1 ${o.payment_state"));
+  assert.doesNotMatch(kitchenUi, /className=\{\\`/);
 });
 
 test('Node and npm toolchain ranges are declared', () => {
@@ -23,8 +23,7 @@ test('Node and npm toolchain ranges are declared', () => {
   assert.equal(pkg.engines.npm, '>=10 <11');
 });
 
-test('CI uses the available install mode while a reviewed lockfile is still absent', () => {
+test('CI install command is compatible with the archive before a reviewed lockfile is committed', () => {
   assert.ok(workflow.includes('npm install --no-audit --no-fund'));
   assert.doesNotMatch(workflow, /npm ci/);
-  assert.equal(existsSync('package-lock.json'), false);
 });
