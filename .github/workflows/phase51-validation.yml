@@ -24,7 +24,7 @@ jobs:
           for file in scripts/*.sh; do bash -n "$file"; done
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const files = fs.readdirSync('supabase/migrations').filter((name) => /^\\d+_.*\\.sql$/.test(name)).sort();
+          const files = fs.readdirSync('supabase/migrations').filter((name) => /^\d+_.*\.sql$/.test(name)).sort();
           if (!files.length) throw new Error('No active SQL migrations found');
           const numbers = files.map((name) => Number(name.split('_', 1)[0]));
           for (let i = 0; i < numbers.length; i++) if (numbers[i] !== i + 1) throw new Error(`Migration gap or duplicate: ${files[i]}`);
