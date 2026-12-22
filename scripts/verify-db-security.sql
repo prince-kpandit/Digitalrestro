@@ -33,6 +33,31 @@ begin
     end if;
   end loop;
 
+  -- Every public table carrying a restaurant_id tenant key must have RLS enabled.
+  -- This catalog-driven check automatically covers tenant tables added by later migrations.
+  for t in
+    select c.relname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relkind in ('r', 'p')
+      and exists (
+        select 1 from pg_attribute a
+        where a.attrelid = c.oid
+          and a.attname = 'restaurant_id'
+          and a.attnum > 0
+          and not a.attisdropped
+      )
+  loop
+    if not exists (
+      select 1 from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relname = t and c.relrowsecurity
+    ) then
+      raise exception 'RLS is not enabled on tenant table public.%', t;
+    end if;
+  end loop;
+
   -- Sensitive public QR RPCs must be callable only by the server service role.
   foreach fn in array array[
     'public.get_public_qr_menu(text,text)',
