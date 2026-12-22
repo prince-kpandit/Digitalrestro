@@ -31,3 +31,11 @@ test('package exposes a staging smoke command', () => {
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(pkg.scripts['staging:smoke'], 'bash scripts/staging-smoke.sh');
 });
+
+test('readiness gate requires configured email delivery and a strong cron secret', () => {
+  const source = fs.readFileSync('src/app/api/health/ready/route.ts', 'utf8');
+  assert.match(source, /RESEND_API_KEY/);
+  assert.match(source, /NOTIFICATION_FROM_EMAIL/);
+  assert.match(source, /CRON_SECRET/);
+  assert.match(source, /length[^\n]*>= 32/);
+});
