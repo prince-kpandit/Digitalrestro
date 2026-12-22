@@ -37,7 +37,7 @@ This runbook describes controls that must be configured in the hosting, Supabase
 
 - No hosting provider, CDN/WAF, uptime monitor, alert destination, autoscaling policy, or Supabase PITR setting is configured by this repository.
 - The health endpoint is liveness-only; dependency health needs external monitoring.
-- The latest GitHub Actions run on `v1.0-validation-fix` passed dependency installation, 231 unit tests, TypeScript, ESLint, and the Next.js production build. The repository still has no committed lockfile, so dependency reproducibility is not yet release-grade.
+- The latest GitHub Actions run on `v1.0-validation-fix` passed dependency installation, 231 unit tests, TypeScript, ESLint, and the Next.js production build. A Node 22/npm 10 lockfile is now committed and CI has been switched to `npm ci`; the new clean-install run must pass before this is treated as verified.
 - Backup and restore scripts have not been run against a real Supabase database; no real database backup or isolated restore drill has been performed.
 - The database security and tenant-isolation SQL audits have not been run against staging. No authenticated two-tenant test, staging HTTP acceptance test, or authorized application load test has been completed.
 
