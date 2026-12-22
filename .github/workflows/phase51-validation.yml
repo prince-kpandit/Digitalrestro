@@ -19,6 +19,24 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Operational script syntax and migration sequence
+        run: |
+          for file in scripts/*.sh; do bash -n "$file"; done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const files = fs.readdirSync('supabase/migrations').filter((name) => /^\\d+_.*\\.sql$/.test(name)).sort();
+          if (!files.length) throw new Error('No active SQL migrations found');
+          const numbers = files.map((name) => Number(name.split('_', 1)[0]));
+          for (let i = 0; i < numbers.length; i++) if (numbers[i] !== i + 1) throw new Error(`Migration gap or duplicate: ${files[i]}`);
+          console.log(`Validated ${files.length} contiguous SQL migrations`);
+          NODE
+      - name: Upload generated npm lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 3
       - name: Unit tests
         run: npm test
       - name: TypeScript check
