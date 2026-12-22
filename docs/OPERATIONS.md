@@ -6,7 +6,7 @@ This runbook describes controls that must be configured in the hosting, Supabase
 
 - Configure the hosting platform's liveness/uptime probe to request `GET /api/health` over HTTPS. Expect HTTP 200 and `{ "status": "ok", "service": "smart-dine-ai" }`.
 - The endpoint is intentionally a process-level liveness check. It does not prove that Supabase, Redis, or the email provider are reachable.
-- Monitor application 5xx rate, p95/p99 latency, request volume, deployment restarts, database CPU/connections, slow queries, Redis errors, cash/counter cash/counter payment reconciliation failures, and notification queue age.
+- Monitor application 5xx rate, p95/p99 latency, request volume, deployment restarts, database CPU/connections, slow queries, Redis errors, cash/counter payment reconciliation failures, and notification queue age.
 - Alert on sustained elevated 5xx/latency, database connection saturation, Redis rate-limit failures, payment reconciliation mismatches, and notification jobs older than the agreed service target.
 - Do not log authorization headers, cookies, payment secrets, full payment payloads, or customer personal data. Use correlation IDs and redacted provider references.
 
@@ -14,7 +14,7 @@ This runbook describes controls that must be configured in the hosting, Supabase
 
 - Use the hosting platform's supported autoscaling and a managed CDN/WAF. Set explicit request body, execution duration, and concurrency limits at the edge/platform.
 - Use Supabase's supported connection pooling for serverless deployments; size pool limits against the database plan rather than scaling app instances without a connection budget.
-- Keep the Upstash Redis rate limiter configured in production. Public QR and payment initiation/callback endpoints use the shared Redis limiter and fail closed when Redis is unavailable or credentials are missing. Normal quota exhaustion returns 429; a limiter infrastructure/configuration failure returns 503. Monitor both responses and Redis availability. Configure `RATE_LIMIT_IP_HEADER` to a client-IP header that your trusted reverse proxy overwrites (default `x-real-ip`; Cloudflare deployments may use `cf-connecting-ip`). Never trust a client-supplied forwarding header when the application can be reached directly.
+- Keep the Upstash Redis rate limiter configured in production. Public QR ordering endpoints use the shared Redis limiter; legacy online payment gateway routes remain disabled and fail closed when Redis is unavailable or credentials are missing. Normal quota exhaustion returns 429; a limiter infrastructure/configuration failure returns 503. Monitor both responses and Redis availability. Configure `RATE_LIMIT_IP_HEADER` to a client-IP header that your trusted reverse proxy overwrites (default `x-real-ip`; Cloudflare deployments may use `cf-connecting-ip`). Never trust a client-supplied forwarding header when the application can be reached directly.
 - Load test realistic menu reads, order creation, status polling, read-only menu/health endpoints and manager dashboards in staging. Increase concurrency gradually and stop on database saturation or error-rate thresholds. Do not infer capacity from a successful build.
 
 ## Backup and recovery
@@ -37,8 +37,9 @@ This runbook describes controls that must be configured in the hosting, Supabase
 
 - No hosting provider, CDN/WAF, uptime monitor, alert destination, autoscaling policy, or Supabase PITR setting is configured by this repository.
 - The health endpoint is liveness-only; dependency health needs external monitoring.
-- Backup and restore scripts have only been exercised with local command mocks in the development environment; no real database backup or restore drill has been performed.
-- Full dependency installation, lockfile generation, typecheck, lint, production build, live migration tests, and load tests remain outstanding until the release pipeline records successful results.
+- The latest GitHub Actions run on `v1.0-validation-fix` passed dependency installation, 231 unit tests, TypeScript, ESLint, and the Next.js production build. The repository still has no committed lockfile, so dependency reproducibility is not yet release-grade.
+- Backup and restore scripts have not been run against a real Supabase database; no real database backup or isolated restore drill has been performed.
+- The database security and tenant-isolation SQL audits have not been run against staging. No authenticated two-tenant test, staging HTTP acceptance test, or authorized application load test has been completed.
 
 ## Authenticated dependency health (Phase 14)
 
