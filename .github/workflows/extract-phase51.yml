@@ -1,5 +1,8 @@
 name: Extract Phase 51 source
 on:
+  push:
+    branches:
+      - extract-phase51
   workflow_dispatch:
 permissions:
   contents: write
