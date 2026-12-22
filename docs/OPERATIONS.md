@@ -5,8 +5,8 @@ This runbook describes controls that must be configured in the hosting, Supabase
 ## Health checks and monitoring
 
 - Configure the hosting platform's liveness/uptime probe to request `GET /api/health` over HTTPS. Expect HTTP 200 and `{ "status": "ok", "service": "smart-dine-ai" }`.
-- The endpoint is intentionally a process-level liveness check. It does not prove that Supabase, Redis, Khalti, eSewa, Resend, or Twilio are reachable.
-- Monitor application 5xx rate, p95/p99 latency, request volume, deployment restarts, database CPU/connections, slow queries, Redis errors, payment verification failures, and notification queue age.
+- The endpoint is intentionally a process-level liveness check. It does not prove that Supabase, Redis, or the email provider are reachable.
+- Monitor application 5xx rate, p95/p99 latency, request volume, deployment restarts, database CPU/connections, slow queries, Redis errors, cash/counter cash/counter payment reconciliation failures, and notification queue age.
 - Alert on sustained elevated 5xx/latency, database connection saturation, Redis rate-limit failures, payment reconciliation mismatches, and notification jobs older than the agreed service target.
 - Do not log authorization headers, cookies, payment secrets, full payment payloads, or customer personal data. Use correlation IDs and redacted provider references.
 
@@ -15,7 +15,7 @@ This runbook describes controls that must be configured in the hosting, Supabase
 - Use the hosting platform's supported autoscaling and a managed CDN/WAF. Set explicit request body, execution duration, and concurrency limits at the edge/platform.
 - Use Supabase's supported connection pooling for serverless deployments; size pool limits against the database plan rather than scaling app instances without a connection budget.
 - Keep the Upstash Redis rate limiter configured in production. Public QR and payment initiation/callback endpoints use the shared Redis limiter and fail closed when Redis is unavailable or credentials are missing. Normal quota exhaustion returns 429; a limiter infrastructure/configuration failure returns 503. Monitor both responses and Redis availability. Configure `RATE_LIMIT_IP_HEADER` to a client-IP header that your trusted reverse proxy overwrites (default `x-real-ip`; Cloudflare deployments may use `cf-connecting-ip`). Never trust a client-supplied forwarding header when the application can be reached directly.
-- Load test realistic menu reads, order creation, status polling, payment callbacks, and manager dashboards in staging. Increase concurrency gradually and stop on database saturation or error-rate thresholds. Do not infer capacity from a successful build.
+- Load test realistic menu reads, order creation, status polling, read-only menu/health endpoints and manager dashboards in staging. Increase concurrency gradually and stop on database saturation or error-rate thresholds. Do not infer capacity from a successful build.
 
 ## Backup and recovery
 
@@ -29,7 +29,7 @@ This runbook describes controls that must be configured in the hosting, Supabase
 
 1. Run `npm ci`, `npm run typecheck`, `npm run lint`, and `npm run build` in CI using the committed lockfile and approved Node version.
 2. Apply reviewed SQL migrations to a disposable database, then staging. Never apply an unverified migration directly to production.
-3. Deploy to staging and verify login, tenant isolation, QR ordering, payment sandbox callbacks, kitchen/staff workflows, notification queue, and `/api/health`.
+3. Deploy to staging and verify login, tenant isolation, QR ordering, cash and Pay at Counter order flows, staff-only payment confirmation, email verification/notifications, kitchen/staff workflows, notification queue, and `/api/health`. Online payment gateways, SMS, WhatsApp, phone OTP, and Twilio are intentionally disabled.
 4. Deploy gradually if the host supports canary/rolling release. Watch error rate, latency, database connections, and payment reconciliation.
 5. Keep the previous application artifact and documented database rollback/forward-fix plan. Database migrations may be irreversible; restoring a backup is a separate controlled recovery operation, not an automatic application rollback.
 
