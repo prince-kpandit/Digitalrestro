@@ -1,8 +1,11 @@
 'use client';
 import {useEffect,useState} from 'react';
-type Data={members:any[];shifts:any[];attendance:any[]};
+type Member={id:string;user_id:string;role:string;is_active:boolean};
+type Shift={id:string;membership_id:string;role_label:string;starts_at:string;ends_at:string};
+type Attendance={id:string;membership_id:string;clock_in_at:string;clock_out_at:string|null};
+type Data={members:Member[];shifts:Shift[];attendance:Attendance[]};
 export default function StaffManagement(){const [d,setD]=useState<Data>({members:[],shifts:[],attendance:[]});const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [member,setMember]=useState('');const [start,setStart]=useState('');const [end,setEnd]=useState('');const [label,setLabel]=useState('General');
- async function load(){const r=await fetch('/api/owner/staff',{cache:'no-store'});const j=await r.json();if(r.ok){setD(j);if(!member&&j.members?.length)setMember(j.members.find((x:any)=>x.role==='staff'||x.role==='kitchen')?.id??'');}else setMsg(j.error??'Could not load staff data.');}
+ async function load(){const r=await fetch('/api/owner/staff',{cache:'no-store'});const j=await r.json();if(r.ok){setD(j);if(!member&&j.members?.length)setMember(j.members.find((x:Member)=>x.role==='staff'||x.role==='kitchen')?.id??'');}else setMsg(j.error??'Could not load staff data.');}
  useEffect(()=>{void load();},[]);
  async function create(e:React.FormEvent){e.preventDefault();setBusy(true);setMsg('');try{const r=await fetch('/api/owner/staff',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create_shift',membershipId:member,startsAt:new Date(start).toISOString(),endsAt:new Date(end).toISOString(),roleLabel:label})});const j=await r.json();setMsg(r.ok?'Shift created.':j.error);if(r.ok)await load();}catch{setMsg('Check the shift date and time.');}finally{setBusy(false);}}
  const names=(id:string)=>{const m=d.members.find(x=>x.id===id);return m?`${m.role} · ${m.user_id.slice(0,8)}…`:'Unknown member';};
