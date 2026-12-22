@@ -1,6 +1,6 @@
 # Backup and disaster recovery runbook
 
-This repository supplies encrypted logical-backup and restore scripts. It does **not** enable backups in the user's Supabase account; an operator must configure the managed service and credentials.
+This repository supplies encrypted logical-backup and restore scripts. It does **not** enable backups in the Supabase account; an operator must configure the managed service and credentials. The active source tree currently contains 41 contiguous SQL migrations; validate the target migration history before and after any restore.
 
 ## Required production controls
 
