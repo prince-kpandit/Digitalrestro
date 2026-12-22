@@ -1,0 +1,43 @@
+name: Staging HTTP smoke and health load probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL }}
+      LOAD_TEST_ALLOWED_HOSTS: ${{ vars.LOAD_TEST_ALLOWED_HOSTS }}
+      HEALTHCHECK_TOKEN: ${{ secrets.HEALTHCHECK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify HTTPS staging origin is explicitly allowlisted
+        run: |
+          node --input-type=module <<'NODE'
+          const raw = process.env.STAGING_BASE_URL || '';
+          const allow = (process.env.LOAD_TEST_ALLOWED_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+          if (!raw || !allow.length) throw new Error('Configure STAGING_BASE_URL and LOAD_TEST_ALLOWED_HOSTS repository variables.');
+          const url = new URL(raw);
+          if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash || url.username || url.password) throw new Error('STAGING_BASE_URL must be a clean HTTPS origin.');
+          if (!allow.includes(url.hostname.toLowerCase())) throw new Error('Staging hostname is not in LOAD_TEST_ALLOWED_HOSTS.');
+          console.log('HTTPS staging hostname allowlist verified.');
+          NODE
+      - name: Run read-only staging HTTP acceptance checks
+        run: bash scripts/staging-smoke.sh
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1
+      - name: Run bounded health endpoint load probe
+        env:
+          TARGET_URL: ${{ vars.STAGING_BASE_URL }}
+          LOAD_TEST_ALLOWED_HOSTS: ${{ vars.LOAD_TEST_ALLOWED_HOSTS }}
+          ALLOW_LOAD_TEST: "true"
+          START_VUS: "1"
+          TARGET_VUS: "10"
+          RAMP_DURATION: "30s"
+          HOLD_DURATION: "60s"
+        run: bash scripts/load-test.sh
