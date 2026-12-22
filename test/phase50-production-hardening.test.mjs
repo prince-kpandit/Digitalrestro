@@ -27,9 +27,8 @@ test('production checklist clearly separates repository evidence from external a
   assert.match(checklist, /not production approved/);
 });
 
-test('CI lockfile bootstrap is narrowly scoped and exercises production build', () => {
-  assert.match(workflow, /permissions:\s*contents: write/);
-  assert.match(workflow, /Commit regenerated lockfile/);
+test('CI uses read-only repository permissions and exercises production build', () => {
+  assert.match(workflow, /permissions:\s*contents: read/);
   assert.match(workflow, /npm run typecheck/);
   assert.match(workflow, /npm run build/);
 });
