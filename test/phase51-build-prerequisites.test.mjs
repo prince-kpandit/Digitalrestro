@@ -23,7 +23,7 @@ test('Node and npm toolchain ranges are declared', () => {
   assert.equal(pkg.engines.npm, '>=10 <11');
 });
 
-test('CI install command is compatible with the archive before a reviewed lockfile is committed', () => {
-  assert.ok(workflow.includes('npm install --no-audit --no-fund'));
-  assert.doesNotMatch(workflow, /npm ci/);
+test('CI uses the committed npm lockfile for reproducible installs', () => {
+  assert.ok(workflow.includes('npm ci --no-audit --no-fund'));
+  assert.doesNotMatch(workflow, /npm install/);
 });
