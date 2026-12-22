@@ -1,0 +1,44 @@
+name: Extract Phase 51 source
+on:
+  push:
+    branches:
+      - extract-phase51
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout extraction branch
+        uses: actions/checkout@v4
+        with:
+          ref: extract-phase51
+          persist-credentials: true
+      - name: Extract source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="smart-dine-ai-v1.0-phase51-build-reproducibility.zip"
+          test -s "$archive"
+          mkdir -p /tmp/phase51
+          unzip -q "$archive" -d /tmp/phase51
+          root="$(find /tmp/phase51 -mindepth 1 -maxdepth 2 -type f -name package.json -printf '%h\n' | head -n 1)"
+          test -n "$root"
+          test -d "$root/src"
+          cp -a "$root/." .
+          test -f package.json
+          test -d src
+      - name: Commit extracted source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract Smart Dine AI Phase 51 source"
+          git push origin HEAD:extract-phase51
