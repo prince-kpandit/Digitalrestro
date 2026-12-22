@@ -12,13 +12,15 @@ const requiredServerConfig = [
   'SUPABASE_SERVICE_ROLE_KEY',
   'UPSTASH_REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN',
+  'RESEND_API_KEY',
+  'NOTIFICATION_FROM_EMAIL',
 ] as const;
 
 export function GET() {
   const configured = requiredServerConfig.every((key) => {
     const value = process.env[key];
     return typeof value === 'string' && value.trim().length > 0;
-  });
+  }) && (process.env.CRON_SECRET?.length ?? 0) >= 32;
 
   return Response.json(
     { status: configured ? 'ready' : 'not_ready', service: 'smart-dine-ai' },
