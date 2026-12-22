@@ -9,7 +9,7 @@ test('release preflight fails closed without a reviewed npm lockfile', () => {
   const script = read('scripts/release-preflight.sh');
   assert.match(script, /package-lock\.json/);
   assert.match(script, /fail_check/);
-  assert.match(script, /Node\.js 20\+/);
+  assert.match(script, /Node\\.js 22\\.x/);
   assert.match(script, /node_modules/);
 });
 
